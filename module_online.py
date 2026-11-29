@@ -265,9 +265,13 @@ class module_online(GDO_Module):
         """
         if self.cfg_show_userlist():
             counts = self.online_counts()
-            count, guests, viewers = counts['users'], counts['guests'], counts['stream_viewers']
+            count, guests = counts['users'], counts['guests']
+            guests = guests if guests is not None else '?'
             page._left_bar.add_field(
-                GDT_Link().href(self.href('users', format='json')).text('online_users_guests_viewers', (count, guests if guests is not None else '?', viewers if viewers is not None else '?')).icon('users').attr('data-online-counter', str(count)).attr('data-online-guests', str(guests) if guests is not None else '?').attr('data-online-viewers', str(viewers) if viewers is not None else '?').attr('data-online-count-url', self.href('count', format='json')).attr('data-online-refresh-ms', str(max(1000, int(self.refresh_interval(GDO_User.current()) * 1000)))).attr(
+                GDT_Link().href(self.href('users', format='json')).text('online_sidebar_users_and_guests', (count, guests)).icon('users')
+                .attr('data-online-counter', str(count)).attr('data-online-guests', str(guests))
+                .attr('data-online-count-url', self.href('count', format='json'))
+                .attr('data-online-refresh-ms', str(max(1000, int(self.refresh_interval(GDO_User.current()) * 1000)))).attr(
                     'onclick', 'return gdo.online.openUsers(this.href);'
                 )
             )

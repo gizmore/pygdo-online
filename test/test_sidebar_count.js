@@ -1,9 +1,9 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-test('refreshes online and viewer counts in the sidebar label', async () => {
-    const node = {nodeValue: '12(+1) Online, (0 watch)'};
-    const link = {dataset: {onlineCounter: '12', onlineGuests: '1', onlineViewers: '0', onlineCountUrl: '/count'}};
+test('refreshes online users and guests without adding stream viewers', async () => {
+    const node = {nodeValue: 'Online\u00a0(12+1)'};
+    const link = {dataset: {onlineCounter: '12', onlineGuests: '1', onlineCountUrl: '/count'}};
     global.window = {};
     global.NodeFilter = {SHOW_TEXT: 4};
     global.document = {
@@ -14,6 +14,6 @@ test('refreshes online and viewer counts in the sidebar label', async () => {
     global.fetch = async () => ({ok: true, json: async () => ({data: {users: 13, guests: 2, stream_viewers: 4}})});
     require('../js/pygdo-online.js');
     await window.gdo.online.refreshCount();
-    assert.equal(node.nodeValue, '13(+2) Online, (4 watch)');
-    assert.equal(link.dataset.onlineViewers, '4');
+    assert.equal(node.nodeValue, 'Online\u00a0(13+2)');
+    assert.equal(link.dataset.onlineViewers, undefined);
 });
