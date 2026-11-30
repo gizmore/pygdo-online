@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from redis.exceptions import RedisError
 from gdo.base.Cache import Cache
-from gdo.online.module_online import module_online
+from gdo.online.module_online import GDT_OnlineRefreshInterval, module_online
 from gdo.date.GDT_Duration import GDT_Duration
 
 
@@ -28,9 +28,27 @@ class OnlineCountCacheTest(unittest.TestCase):
         user.is_type.return_value = True
         self.assertEqual(20, self.online.refresh_interval(user))
         user.is_type.return_value = False
+        user.has_permission.return_value = False
         user.get_setting_value.return_value = 5
         self.assertEqual(5, self.online.refresh_interval(user))
         user.get_setting_value.assert_called_once_with('online_user_refresh_interval')
+
+    def test_role_minimum_applies_to_saved_and_submitted_intervals(self):
+        user = MagicMock()
+        user.is_ghost.return_value = user.is_type.return_value = False
+        with patch('gdo.base.Application.Application.get_mode', return_value=None):
+            field = GDT_OnlineRefreshInterval('online_user_refresh_interval').not_null()
+        field.val('10s')
+        with patch('gdo.online.module_online.GDO_User.current', return_value=user):
+            for role, minimum in (('owner', 1), ('admin', 1), ('member', 5)):
+                with self.subTest(role=role):
+                    user.has_permission.side_effect = lambda names: role in names.split(',')
+                    user.get_setting_value.return_value = 1
+                    self.assertEqual(minimum, self.online.refresh_interval(user))
+                    user.get_setting_value.return_value = 10
+                    self.assertEqual(10, self.online.refresh_interval(user))
+                    self.assertTrue(field.validate(f'{minimum}s'))
+                    self.assertFalse(field.validate(f'{minimum - 1}s'))
 
     def setUp(self):
         self.online = module_online()

@@ -8,6 +8,7 @@ from gdo.base.Util import module_enabled
 from gdo.base.util.href import href
 from gdo.core.GDO_User import GDO_User
 from gdo.core.GDT_Bool import GDT_Bool
+from gdo.core.GDT_String import GDT_String
 from gdo.ui.GDT_Page import GDT_Page
 from gdo.ui.GDT_Link import GDT_Link
 from gdo.user.module_user import module_user
@@ -15,6 +16,22 @@ from gdo.date.Time import Time
 from gdo.date.GDT_Duration import GDT_Duration
 
 from redis.exceptions import RedisError
+
+
+class GDT_OnlineRefreshInterval(GDT_Duration):
+
+    @staticmethod
+    def minimum_for(user: GDO_User) -> int:
+        return 1 if user.has_permission('owner,admin') else 5
+
+    def validate(self, val: str | None) -> bool:
+        # Validate the submitted duration, not the field's old value ($set).
+        if not GDT_String.validate(self, val):
+            return False
+        minimum = self.minimum_for(GDO_User.current())
+        if self.to_value(val) < minimum:
+            return self.error('err_int_min', (minimum,))
+        return True
 
 
 class module_online(GDO_Module):
@@ -50,12 +67,13 @@ class module_online(GDO_Module):
         return self.get_config_value('show_userlist')
 
     def gdo_user_settings(self) -> list[GDT]:
-        return [GDT_Duration('online_user_refresh_interval').not_null().min(5).initial('10s')]
+        return [GDT_OnlineRefreshInterval('online_user_refresh_interval').not_null().initial('10s')]
 
     def refresh_interval(self, user: GDO_User) -> float:
         if user.is_ghost() or user.is_type('guest'):
             return self.get_config_value('online_refresh_interval')
-        return user.get_setting_value('online_user_refresh_interval')
+        return max(GDT_OnlineRefreshInterval.minimum_for(user),
+                   user.get_setting_value('online_user_refresh_interval'))
 
     def gdo_init(self):
         Application.EVENTS.subscribe('user_setting_last_activity_changed', self.on_last_activity_changed)
