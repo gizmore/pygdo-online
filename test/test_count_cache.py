@@ -40,21 +40,37 @@ class OnlineCountCacheTest(unittest.TestCase):
             field = GDT_OnlineRefreshInterval('online_user_refresh_interval').not_null()
         field.val('10s')
         with patch('gdo.online.module_online.GDO_User.current', return_value=user):
-            for role, minimum in (('owner', 1), ('admin', 1), ('member', 5)):
+            for role, minimum in (('owner', 0.5), ('admin', 1), ('member', 5)):
                 with self.subTest(role=role):
                     user.has_permission.side_effect = lambda names: role in names.split(',')
-                    user.get_setting_value.return_value = 1
+                    user.get_setting_value.return_value = 0.499
                     self.assertEqual(minimum, self.online.refresh_interval(user))
                     user.get_setting_value.return_value = 10
                     self.assertEqual(10, self.online.refresh_interval(user))
-                    self.assertTrue(field.validate(f'{minimum}s'))
-                    self.assertFalse(field.validate(f'{minimum - 1}s'))
+                    minimum_ms = round(minimum * 1000)
+                    self.assertTrue(field.validate(f'{minimum_ms}ms'))
+                    self.assertFalse(field.validate(f'{minimum_ms - 1}ms'))
 
     def setUp(self):
         self.online = module_online()
         self.online.online_users = MagicMock(return_value=[1, 2])
         self.online.online_guest_count = MagicMock(return_value=1)
         self.online.get_config_value = MagicMock(return_value=4.777)
+
+    def test_sidebar_exposes_owner_interval_in_milliseconds(self):
+        user = MagicMock()
+        user.is_ghost.return_value = user.is_type.return_value = False
+        user.has_permission.side_effect = lambda name: name == 'owner'
+        user.get_setting_value.return_value = 0.5
+        page = MagicMock()
+        with patch('gdo.online.module_online.GDO_User.current', return_value=user), \
+             patch('gdo.online.module_online.module_enabled', return_value=False), \
+             patch('gdo.base.Application.Application.get_mode', return_value=None), \
+             patch.object(self.online, 'online_counts', return_value={'users': 2, 'guests': 1}), \
+             patch.object(self.online, 'href', return_value='/online.count.json'):
+            self.online.gdo_init_sidebar(page)
+        link = page._left_bar.add_field.call_args.args[0]
+        self.assertEqual('500', link.get_attrs()['data-online-refresh-ms'])
 
     def test_cache_hit_avoids_recount(self):
         redis = MagicMock()

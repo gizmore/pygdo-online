@@ -1,5 +1,22 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const test = require('node:test');
+const vm = require('node:vm');
+
+test('polling accepts 500 ms and rejects shorter intervals', () => {
+    const source = fs.readFileSync(require.resolve('../js/pygdo-online.js'), 'utf8');
+    for (const [value, expected] of [['499', []], ['500', [500]], ['1000', [1000]]]) {
+        const scheduled = [];
+        vm.runInNewContext(source, {
+            document: {
+                addEventListener: (_, callback) => callback(),
+                querySelector: () => ({dataset: {onlineRefreshMs: value}}),
+            },
+            window: {setInterval: (_, interval) => scheduled.push(interval)},
+        });
+        assert.deepEqual(scheduled, expected);
+    }
+});
 
 test('refreshes online users and guests without adding stream viewers', async () => {
     const node = {nodeValue: 'Online\u00a0(12+1)'};

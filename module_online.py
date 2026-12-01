@@ -21,8 +21,10 @@ from redis.exceptions import RedisError
 class GDT_OnlineRefreshInterval(GDT_Duration):
 
     @staticmethod
-    def minimum_for(user: GDO_User) -> int:
-        return 1 if user.has_permission('owner,admin') else 5
+    def minimum_for(user: GDO_User) -> float:
+        if user.has_permission('owner'):
+            return 0.5
+        return 1 if user.has_permission('admin') else 5
 
     def validate(self, val: str | None) -> bool:
         # Validate the submitted duration, not the field's old value ($set).
@@ -67,7 +69,7 @@ class module_online(GDO_Module):
         return self.get_config_value('show_userlist')
 
     def gdo_user_settings(self) -> list[GDT]:
-        return [GDT_OnlineRefreshInterval('online_user_refresh_interval').not_null().initial('10s')]
+        return [GDT_OnlineRefreshInterval('online_user_refresh_interval').not_null().units(2, True).initial('10s')]
 
     def refresh_interval(self, user: GDO_User) -> float:
         if user.is_ghost() or user.is_type('guest'):
@@ -289,7 +291,7 @@ class module_online(GDO_Module):
                 GDT_Link().href(self.href('users', format='json')).text('online_sidebar_users_and_guests', (count, guests)).icon('users')
                 .attr('data-online-counter', str(count)).attr('data-online-guests', str(guests))
                 .attr('data-online-count-url', self.href('count', format='json'))
-                .attr('data-online-refresh-ms', str(max(1000, int(self.refresh_interval(GDO_User.current()) * 1000)))).attr(
+                .attr('data-online-refresh-ms', str(round(self.refresh_interval(GDO_User.current()) * 1000))).attr(
                     'onclick', 'return gdo.online.openUsers(this.href);'
                 )
             )
