@@ -4,6 +4,7 @@ from gdo.base.Application import Application
 from gdo.base.Cache import Cache
 from gdo.base.GDO_Module import GDO_Module
 from gdo.base.GDT import GDT
+from gdo.base.Trans import t
 from gdo.base.Util import module_enabled
 from gdo.base.util.href import href
 from gdo.core.GDO_User import GDO_User
@@ -290,6 +291,7 @@ class module_online(GDO_Module):
             page._left_bar.add_field(
                 GDT_Link().href(self.href('users', format='json')).text('online_sidebar_users_and_guests', (count, guests)).icon('users')
                 .attr('data-online-counter', str(count)).attr('data-online-guests', str(guests))
+                .attr('data-online-guest-label', t('online_guest_label'))
                 .attr('data-online-count-url', self.href('count', format='json'))
                 .attr('data-online-refresh-ms', str(round(self.refresh_interval(GDO_User.current()) * 1000))).attr(
                     'onclick', 'return gdo.online.openUsers(this.href);'

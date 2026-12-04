@@ -10,6 +10,64 @@
 	padding: .5rem;
 }
 
+.online-user-members {
+	display: contents;
+}
+
+.online-guest-tile {
+	display: flex;
+	align-items: center;
+	gap: .5rem;
+	padding: .5rem;
+}
+
+.online-guest-portrait {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	margin-right: .25rem;
+}
+
+.online-guest-portrait > .gdt-badge {
+	position: absolute;
+	right: -.25rem;
+	bottom: -.125rem;
+	box-shadow: 0 0 0 2px var(--bs-body-bg, Canvas);
+}
+
+.online-guest-avatar {
+	position: relative;
+	flex: none;
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: 50%;
+	background: var(--bs-secondary-bg, #e8ebef);
+	color: var(--bs-secondary-color, #526173);
+}
+
+.online-guest-avatar::before,
+.online-guest-avatar::after {
+	content: "";
+	position: absolute;
+	left: 50%;
+	transform: translateX(-50%);
+	background: currentColor;
+}
+
+.online-guest-avatar::before {
+	top: .3rem;
+	width: .55rem;
+	height: .55rem;
+	border-radius: 50%;
+}
+
+.online-guest-avatar::after {
+	bottom: .28rem;
+	width: 1rem;
+	height: .5rem;
+	border-radius: .5rem .5rem .2rem .2rem;
+}
+
 .online-user-popup {
 	position: fixed;
 	inset: 0;
