@@ -84,6 +84,13 @@ class module_online(GDO_Module):
         Application.EVENTS.subscribe('user_logout', self.on_user_logout)
         Application.EVENTS.subscribe('user_request', self.on_http_request)
 
+    def gdo_subscribe_events(self):
+        self.subscribe('web_heartbeat', self.on_web_heartbeat)
+
+    async def on_web_heartbeat(self, user: GDO_User, topics, data):
+        if 'online' in topics and self.cfg_show_userlist():
+            data['online'] = self.online_counts()
+
     def on_http_request(self, user: GDO_User):
         """Track only existing HTTP sessions whose cookie was returned."""
         from gdo.core.GDO_Session import GDO_Session
@@ -292,7 +299,6 @@ class module_online(GDO_Module):
                 GDT_Link().href(self.href('users', format='json')).text('online_sidebar_users_and_guests', (count, guests)).icon('users')
                 .attr('data-online-counter', str(count)).attr('data-online-guests', str(guests))
                 .attr('data-online-guest-label', t('online_guest_label'))
-                .attr('data-online-count-url', self.href('count', format='json'))
                 .attr('data-online-refresh-ms', str(round(self.refresh_interval(GDO_User.current()) * 1000))).attr(
                     'onclick', 'return gdo.online.openUsers(this.href);'
                 )

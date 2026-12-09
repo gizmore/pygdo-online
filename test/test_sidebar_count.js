@@ -3,24 +3,18 @@ const fs = require('node:fs');
 const test = require('node:test');
 const vm = require('node:vm');
 
-test('polling accepts 500 ms and rejects shorter intervals', () => {
+test('registers the sidebar refresh interval with the shared heartbeat', () => {
     const source = fs.readFileSync(require.resolve('../js/pygdo-online.js'), 'utf8');
-    for (const [value, expected] of [['499', []], ['500', [500]], ['1000', [1000]]]) {
-        const scheduled = [];
-        vm.runInNewContext(source, {
-            document: {
-                addEventListener: (_, callback) => callback(),
-                querySelector: () => ({dataset: {onlineRefreshMs: value}}),
-            },
-            window: {setInterval: (_, interval) => scheduled.push(interval)},
-        });
-        assert.deepEqual(scheduled, expected);
-    }
+    const subscriptions = [];
+    const window = {gdo: {heartbeat: {subscribe: (topic, interval) => subscriptions.push([topic, interval])}}};
+    vm.runInNewContext(source, {document: {querySelector: () => ({dataset: {onlineRefreshMs: '500'}})}, window});
+    window.gdo.online.gdo_init();
+    assert.deepEqual(subscriptions, [['online', 500]]);
 });
 
 test('refreshes online users and guests without adding stream viewers', async () => {
     const node = {nodeValue: 'Online\u00a0(12+1)'};
-    const link = {dataset: {onlineCounter: '12', onlineGuests: '1', onlineCountUrl: '/count'}};
+    const link = {dataset: {onlineCounter: '12', onlineGuests: '1'}};
     const badge = {textContent: '1'};
     global.window = {};
     global.NodeFilter = {SHOW_TEXT: 4};
@@ -30,9 +24,8 @@ test('refreshes online users and guests without adding stream viewers', async ()
         getElementById: (id) => id === 'online-popup-guest-count' ? badge : null,
         createTreeWalker: () => ({currentNode: node, nextNode: (() => { let first = true; return () => { const result = first; first = false; return result; }; })()}),
     };
-    global.fetch = async () => ({ok: true, json: async () => ({data: {users: 13, guests: 2, stream_viewers: 4}})});
     require('../js/pygdo-online.js');
-    await window.gdo.online.refreshCount();
+    window.gdo.online.refreshCount({users: 13, guests: 2, stream_viewers: 4});
     assert.equal(node.nodeValue, 'Online\u00a0(13+2)');
     assert.equal(badge.textContent, '2');
     assert.equal(link.dataset.onlineViewers, undefined);

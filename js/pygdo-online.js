@@ -6,9 +6,7 @@ Object.assign(window.gdo.online, {
         const link = document.querySelector('[data-online-counter]');
         if (link) {
             const interval = Number(link.dataset.onlineRefreshMs);
-            if (Number.isFinite(interval) && interval >= 500) {
-                window.setInterval(() => this.refreshCount(), interval);
-            }
+            window.gdo.heartbeat?.subscribe('online', interval, (counts) => this.refreshCount(counts));
         }
     },
     openUsers: function(url) {
@@ -63,33 +61,25 @@ Object.assign(window.gdo.online, {
         });
         return false;
     },
-    refreshCount: async function() {
+    refreshCount: function(counts) {
         const link = document.querySelector('[data-online-counter]');
-        if (!link) return;
-        try {
-            const response = await fetch(link.dataset.onlineCountUrl, {cache: 'no-store'});
-            if (!response.ok) return;
-            const payload = await response.json();
-            if (!payload.data || !Number.isInteger(payload.data.users)) return;
-            const previous = link.dataset.onlineCounter;
-            const previousGuests = link.dataset.onlineGuests;
-            const guests = Number.isInteger(payload.data.guests) ? String(payload.data.guests) : '?';
-            const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const counts = new RegExp('\\(' + escape(previous) + '\\+' + escape(previousGuests) + '\\)');
-            const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
-            while (walker.nextNode()) {
-                const node = walker.currentNode;
-                if (counts.test(node.nodeValue)) {
-                    node.nodeValue = node.nodeValue.replace(counts, () => '(' + payload.data.users + '+' + guests + ')');
-                    link.dataset.onlineCounter = String(payload.data.users);
-                    link.dataset.onlineGuests = guests;
-                    const badge = document.getElementById('online-popup-guest-count');
-                    if (badge) badge.textContent = guests;
-                    break;
-                }
+        if (!link || !Number.isInteger(counts?.users)) return;
+        const previous = link.dataset.onlineCounter;
+        const previousGuests = link.dataset.onlineGuests;
+        const guests = Number.isInteger(counts.guests) ? String(counts.guests) : '?';
+        const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const pattern = new RegExp('\\(' + escape(previous) + '\\+' + escape(previousGuests) + '\\)');
+        const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (pattern.test(node.nodeValue)) {
+                node.nodeValue = node.nodeValue.replace(pattern, () => '(' + counts.users + '+' + guests + ')');
+                link.dataset.onlineCounter = String(counts.users);
+                link.dataset.onlineGuests = guests;
+                const badge = document.getElementById('online-popup-guest-count');
+                if (badge) badge.textContent = guests;
+                break;
             }
-        } catch (_) {
-            // Keep the last known count on temporary network failures.
         }
     },
 });
