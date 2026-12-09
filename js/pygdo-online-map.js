@@ -1,10 +1,12 @@
 "use strict";
 
-window.gdo = window.gdo || {};
-window.gdo.onlineUsersMap = {
-    gdo_init: function() {
+window.gdo ??= {};
+window.gdo.online ??= {};
+Object.assign(window.gdo.online, {
+    initMap: function() {
         const element = document.getElementById('online-map');
-        if (!element || !window.L) {
+        const leaflet = window.L;
+        if (!element || !leaflet) {
             return;
         }
         // gdo_init may run again after an XHR update. Leaflet may bind a DOM
@@ -20,8 +22,8 @@ window.gdo.onlineUsersMap = {
             return;
         }
 
-        const map = L.map(element).setView([20, 0], 2);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        const map = leaflet.map(element).setView([20, 0], 2);
+        leaflet.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap contributors'
         }).addTo(map);
 
@@ -41,7 +43,7 @@ window.gdo.onlineUsersMap = {
             profileLink.href = user.profile_url;
             profileLink.textContent = user.name;
             profile.append(profileLink);
-            L.marker(point)
+            leaflet.marker(point)
                 .addTo(map)
                 .bindPopup(profile);
         });
@@ -50,8 +52,4 @@ window.gdo.onlineUsersMap = {
             map.fitBounds(bounds, {padding: [32, 32], maxZoom: 14});
         }
     }
-};
-
-document.addEventListener('DOMContentLoaded', function() {
-    window.gdo.onlineUsersMap.gdo_init();
 });

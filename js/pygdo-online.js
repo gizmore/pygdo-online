@@ -1,5 +1,16 @@
-window.gdo = window.gdo || {};
-window.gdo.online = {
+window.gdo ??= {};
+window.gdo.online ??= {};
+Object.assign(window.gdo.online, {
+    gdo_init: function() {
+        this.initMap?.();
+        const link = document.querySelector('[data-online-counter]');
+        if (link) {
+            const interval = Number(link.dataset.onlineRefreshMs);
+            if (Number.isFinite(interval) && interval >= 500) {
+                window.setInterval(() => this.refreshCount(), interval);
+            }
+        }
+    },
     openUsers: function(url) {
         const popup = document.getElementById('online-user-popup') || document.body.appendChild(document.createElement('dialog'));
         popup.id = 'online-user-popup';
@@ -81,13 +92,4 @@ window.gdo.online = {
             // Keep the last known count on temporary network failures.
         }
     },
-};
-document.addEventListener('DOMContentLoaded', () => {
-    const link = document.querySelector('[data-online-counter]');
-    if (link) {
-        const interval = Number(link.dataset.onlineRefreshMs);
-        if (Number.isFinite(interval) && interval >= 500) {
-            window.setInterval(() => window.gdo.online.refreshCount(), interval);
-        }
-    }
 });
